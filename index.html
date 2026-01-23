@@ -4,29 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Two Knight's Tour</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
-    /* Custom Scrollbar for a sleek look - High Contrast */
+    /* Custom Scrollbar for a sleek look - Marble & Gold */
     ::-webkit-scrollbar {
       width: 12px;
     }
     ::-webkit-scrollbar-track {
-      background: #000000;
-      border-left: 1px solid #333;
+      background: #111;
+      border-left: 1px solid #000;
     }
     ::-webkit-scrollbar-thumb {
-      background: #666;
+      background: #D4AF37;
       border-radius: 6px;
-      border: 2px solid #000;
+      border: 2px solid #111;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #999;
+      background: #E6B800;
     }
     
     /* Focus styles for accessibility */
     *:focus-visible {
-      outline: 3px solid #3b82f6;
+      outline: 3px solid #D4AF37;
       outline-offset: 2px;
     }
 
@@ -35,7 +38,7 @@
       font-weight: bold;
       margin-top: 1em;
       margin-bottom: 0.5em;
-      color: #e2e8f0;
+      color: #D4AF37;
     }
     .markdown-content ul {
       list-style-type: disc;
@@ -46,18 +49,25 @@
       margin-bottom: 1em;
     }
     .markdown-content strong {
-      color: #fff;
+      color: #D4AF37;
+    }
+    
+    /* Custom Font Styles */
+    body {
+      font-family: 'Raleway', sans-serif;
+      background-color: #111;
+      background-image: radial-gradient(circle at top left, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 30%);
     }
   </style>
 <script type="importmap">
 {
   "imports": {
-    "rxjs": "https://esm.sh/rxjs@^7.8.2?conditions=es2015",
-    "rxjs/operators": "https://esm.sh/rxjs@^7.8.2/operators?conditions=es2015",
-    "rxjs/ajax": "https://esm.sh/rxjs@^7.8.2/ajax?conditions=es2015",
-    "rxjs/webSocket": "https://esm.sh/rxjs@^7.8.2/webSocket?conditions=es2015",
-    "rxjs/testing": "https://esm.sh/rxjs@^7.8.2/testing?conditions=es2015",
-    "rxjs/fetch": "https://esm.sh/rxjs@^7.8.2/fetch?conditions=es2015",
+    "rxjs": "https://esm.sh/rxjs@@7.8.1?conditions=es2015",
+    "rxjs/operators": "https://esm.sh/rxjs@@7.8.1/operators?conditions=es2015",
+    "rxjs/ajax": "https://esm.sh/rxjs@7.8.1/ajax?conditions=es2015",
+    "rxjs/webSocket": "https://esm.sh/rxjs@7.8.1/webSocket?conditions=es2015",
+    "rxjs/testing": "https://esm.sh/rxjs@7.8.1/testing?conditions=es2015",
+    "rxjs/fetch": "https://esm.sh/rxjs@7.8.1/fetch?conditions=es2015",
     "@angular/compiler": "https://esm.sh/@angular/compiler@^21.0.6?external=rxjs",
     "@angular/platform-browser": "https://esm.sh/@angular/platform-browser@^21.0.6?external=rxjs",
     "@angular/core": "https://esm.sh/@angular/core@^21.0.6?external=rxjs",
@@ -67,7 +77,7 @@
 }
 </script>
 </head>
-<body class="bg-[#121212] text-slate-100 h-screen overflow-hidden font-sans">
+<body class="bg-[#111] text-[#EAEAEA] h-screen overflow-hidden">
   <app-root></app-root>
 </body>
 </html>

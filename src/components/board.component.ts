@@ -7,7 +7,7 @@ import { GameService, Position } from '../services/game.service';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="relative w-full max-w-[500px] aspect-square mx-auto select-none shadow-xl rounded-lg overflow-hidden border-4 border-slate-600 bg-black">
+    <div class="relative w-full max-w-[500px] aspect-square mx-auto select-none rounded-lg overflow-hidden border-4 border-[#D4AF37] bg-black shadow-[0_0_20px_rgba(212,175,55,0.2),inset_0_0_10px_rgba(0,0,0,0.8)]">
       
       <!-- HTML Grid for Clicks and Backgrounds -->
       <div class="grid grid-cols-8 grid-rows-8 w-full h-full absolute inset-0 z-0">
@@ -23,25 +23,25 @@ import { GameService, Position } from '../services/game.service';
               [class.cursor-pointer]="isInteractive(row, col)"
               [class.cursor-not-allowed]="!isInteractive(row, col) && game.currentPos()"
               class="w-full h-full flex items-center justify-center relative transition-colors duration-200 focus:z-10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-inset"
-              [style.background-color]="getSquareColor(row, col)"
+              [style.background]="getSquareBg(row, col)"
             >
               <!-- Rank/File Labels (High Contrast) -->
               @if (col === 0) {
                  <span class="absolute left-1 top-0 text-[10px] font-bold" 
-                       [style.color]="getLabelColor(row, col)">
+                       [style.color]="getLabelColor()">
                    {{ 8 - row }}
                  </span>
               }
               @if (row === 7) {
                  <span class="absolute right-1 bottom-0 text-[10px] font-bold"
-                       [style.color]="getLabelColor(row, col)">
+                       [style.color]="getLabelColor()">
                    {{ getFileLabel(col) }}
                  </span>
               }
 
               <!-- Possible Move Indicator (Dot) -->
               @if (isPossibleMove(row, col)) {
-                <div class="w-6 h-6 rounded-full border-2 border-white opacity-90 shadow-sm"
+                <div class="w-6 h-6 rounded-full border-2 border-white shadow-sm"
                      [style.background-color]="activeKnightColor()">
                 </div>
               }
@@ -69,7 +69,7 @@ import { GameService, Position } from '../services/game.service';
 
           <!-- Start Marker -->
           @if (pathData.start) {
-             <circle [attr.cx]="pathData.start.x" [attr.cy]="pathData.start.y" r="14" [attr.fill]="pathData.color" stroke="white" stroke-width="2" />
+             <circle [attr.cx]="pathData.start.x" [attr.cy]="pathData.start.y" r="14" [attr.fill]="pathData.color" stroke="#111" stroke-width="2" />
           }
         }
 
@@ -85,15 +85,15 @@ import { GameService, Position } from '../services/game.service';
 
              <!-- Background Circle -->
              <circle r="36" 
-                     [attr.fill]="knight.isClosed ? knight.color : '#f8fafc'" 
+                     [attr.fill]="knight.isClosed ? knight.color : '#EAEAEA'" 
                      [attr.stroke]="knight.color" 
                      stroke-width="3" 
                      class="shadow-sm transition-colors duration-300" />
              
              <!-- Solid Icon Group (Matches Image) -->
              <g transform="translate(0, 4) scale(1.1)">
-                @let sColor = knight.isClosed ? 'white' : '#1e293b';
-                @let bColor = knight.isClosed ? knight.color : '#f8fafc';
+                @let sColor = '#111111';
+                @let bColor = knight.isClosed ? '#111111' : knight.color;
 
                 <!-- Base Block -->
                 <path [attr.fill]="sColor" d="M-18 28 L18 28 L16 18 L-16 18 Z" />
@@ -135,7 +135,7 @@ export class BoardComponent {
   rows = [0, 1, 2, 3, 4, 5, 6, 7];
   cols = [0, 1, 2, 3, 4, 5, 6, 7];
 
-  colors = ['#22d3ee', '#e879f9']; // Cyan, Fuchsia
+  colors = ['#D4AF37', '#C0C0C0']; // Gold, Silver
 
   activeKnightColor = computed(() => this.colors[this.game.activeKnight()]);
 
@@ -181,9 +181,8 @@ export class BoardComponent {
 
   possibleMoves = computed(() => {
     const curr = this.game.currentPos();
-    if (!curr && this.game.paths()[this.game.activeKnight()].length > 0) return []; // Should catch empty path case usually handled in service
+    if (!curr && this.game.paths()[this.game.activeKnight()].length > 0) return [];
     
-    // For first move (empty path), all empty squares are valid
     if (!curr) {
        const moves = [];
        const grid = this.game.boardState();
@@ -202,31 +201,30 @@ export class BoardComponent {
   }
 
   isInteractive(r: number, c: number): boolean {
-    // If active knight hasn't started, any empty square is valid
     if (!this.game.currentPos()) return this.game.boardState()[r][c] === -1;
     return this.isPossibleMove(r, c);
   }
 
-  getSquareColor(r: number, c: number): string {
+  getSquareBg(r: number, c: number): string {
     const isDark = (r + c) % 2 === 1;
     const owner = this.game.boardState()[r][c];
     
+    // Marble textures
+    const darkMarble = 'linear-gradient(45deg, #222222, #333333)';
+    const lightMarble = 'linear-gradient(45deg, #EAEAEA, #FAFAFA)';
+
+    let baseBg = isDark ? darkMarble : lightMarble;
+
     if (owner !== -1) {
-      // Tint based on owner
-      // Cyan Tint for 0, Fuchsia Tint for 1
-      if (owner === 0) return isDark ? '#083344' : '#155e75'; // Dark Cyan variants
-      if (owner === 1) return isDark ? '#4a044e' : '#701a75'; // Dark Fuchsia variants
+      const tintColor = owner === 0 ? 'rgba(212,175,55,0.3)' : 'rgba(192,192,192,0.3)';
+      return `linear-gradient(${tintColor}, ${tintColor}), ${baseBg}`;
     }
-    // Unvisited squares
-    return isDark ? '#475569' : '#e2e8f0'; 
+    
+    return baseBg; 
   }
 
-  getLabelColor(r: number, c: number): string {
-    const isDark = (r + c) % 2 === 1;
-    const owner = this.game.boardState()[r][c];
-
-    if (owner !== -1) return '#cbd5e1'; // Light text on dark visited
-    return isDark ? '#ffffff' : '#0f172a';
+  getLabelColor(): string {
+    return '#D4AF37'; 
   }
 
   getFileLabel(col: number): string {
