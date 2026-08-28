@@ -11,15 +11,13 @@ export interface Position {
 export class GameService {
   readonly boardSize = 8;
   
-  // State
-  // We now support multiple paths (one per knight)
+  // Reactive Game State
   paths = signal<Position[][]>([[]]);
   activeKnight = signal<number>(0);
 
-  // Computed state for the board grid
-  // Returns: -1 (empty), 0 (Knight 1), 1 (Knight 2), etc.
+  // Computed state for the board grid (-1 = empty, 0 = Knight 1/Gold, 1 = Knight 2/Silver)
   boardState = computed(() => {
-    const grid = Array(this.boardSize).fill(null).map(() => Array(this.boardSize).fill(-1));
+    const grid: number[][] = Array(this.boardSize).fill(null).map(() => Array(this.boardSize).fill(-1));
     const currentPaths = this.paths();
     
     currentPaths.forEach((path, knightIndex) => {
@@ -36,9 +34,24 @@ export class GameService {
     return p.length > 0 ? p[p.length - 1] : null;
   });
   
-  // Total moves (sum of all paths)
+  // Total moves across all knights
   totalMoves = computed(() => {
     return this.paths().reduce((acc, p) => acc + p.length, 0);
+  });
+
+  // Is tour complete (all 64 squares visited)?
+  isTourComplete = computed(() => this.totalMoves() === 64);
+
+  // Check if active knight has formed a closed loop
+  isClosedTour = computed(() => {
+    return this.paths().map(path => {
+      if (path.length < 3) return false;
+      const start = path[0];
+      const end = path[path.length - 1];
+      const dr = Math.abs(start.r - end.r);
+      const dc = Math.abs(start.c - end.c);
+      return (dr === 2 && dc === 1) || (dr === 1 && dc === 2);
+    });
   });
 
   // Actions
@@ -67,7 +80,6 @@ export class GameService {
 
     if (currentPath.length === 0) return;
 
-    // Remove last move from active knight
     const newPath = currentPath.slice(0, -1);
     
     this.paths.update(p => {
@@ -83,8 +95,6 @@ export class GameService {
     const current = this.currentPos();
     
     if (!current) {
-      // First move for this knight
-      // Check if square is occupied by ANY knight
       if (this.boardState()[r][c] === -1) {
         this.commitMove(r, c);
       }
@@ -96,17 +106,14 @@ export class GameService {
   }
 
   private commitMove(r: number, c: number) {
-    // Determine if this is a loop closure for the active knight
     const idx = this.activeKnight();
     const path = this.paths()[idx];
     const isStart = path.length > 0 && path[0].r === r && path[0].c === c;
     const occupiedBy = this.boardState()[r][c];
 
-    // If occupied by someone else, or by self (and not start), abort
     if (occupiedBy !== -1 && !isStart) return;
-    if (occupiedBy !== -1 && isStart && occupiedBy !== idx) return; // Should be covered by first check, but explicit safety
+    if (occupiedBy !== -1 && isStart && occupiedBy !== idx) return;
 
-    // Prevent double clicking same square
     const current = this.currentPos();
     if (current && current.r === r && current.c === c) return;
 
@@ -124,10 +131,9 @@ export class GameService {
     
     const occupiedBy = this.boardState()[to.r][to.c];
 
-    // Move invalid if occupied, UNLESS it's the start of THIS knight (closing loop)
     if (occupiedBy !== -1) {
-      if (occupiedBy !== idx) return false; // Occupied by other knight
-      if (!isStart) return false; // Occupied by self, not start
+      if (occupiedBy !== idx) return false;
+      if (!isStart) return false;
     }
 
     const dr = Math.abs(from.r - to.r);
@@ -151,11 +157,8 @@ export class GameService {
       const nr = from.r + dr;
       const nc = from.c + dc;
       if (nr >= 0 && nr < this.boardSize && nc >= 0 && nc < this.boardSize) {
-        
         const occupiedBy = grid[nr][nc];
         const isStart = start && start.r === nr && start.c === nc;
-        
-        // Valid if: Empty OR (Occupied by self AND isStart)
         if (occupiedBy === -1 || (occupiedBy === idx && isStart)) {
            moves.push({ r: nr, c: nc });
         }
@@ -164,29 +167,29 @@ export class GameService {
     return moves;
   }
 
+  // Warnsdorff's Heuristic Step
   autoCompleteStep() {
     const current = this.currentPos();
-    if (!current) return;
+    if (!current) {
+      // If board is empty, start at random valid corner/edge
+      const r = 0, c = 0;
+      if (this.boardState()[r][c] === -1) {
+        this.commitMove(r, c);
+      }
+      return;
+    }
 
     const moves = this.getPossibleMoves(current);
     if (moves.length === 0) return;
 
-    // Filter out "closing loop" unless it's the only choice
     const unvisitedMoves = moves.filter(m => this.boardState()[m.r][m.c] === -1);
     const candidates = unvisitedMoves.length > 0 ? unvisitedMoves : moves;
 
-    // Warnsdorff's heuristic: pick move with fewest onward moves
     let bestMove = candidates[0];
-    let minOnward = 9;
-
-    const idx = this.activeKnight();
+    let minOnward = 99;
 
     for (const move of candidates) {
-      // Lookahead: Simulate move to count onward moves
-      // We simulate by adding to grid temporarily
-      // Note: This is a simplified check that doesn't fully update the signal graph, which is fine for heuristic
-      
-      const onwardMoves = this.getOnwardMovesCount(move, idx);
+      const onwardMoves = this.getOnwardMovesCount(move);
       if (onwardMoves < minOnward) {
         minOnward = onwardMoves;
         bestMove = move;
@@ -196,7 +199,7 @@ export class GameService {
     this.commitMove(bestMove.r, bestMove.c);
   }
 
-  private getOnwardMovesCount(from: Position, myIdx: number): number {
+  private getOnwardMovesCount(from: Position): number {
     const offsets = [
       [-2, -1], [-2, 1], [-1, -2], [-1, 2],
       [1, -2], [1, 2], [2, -1], [2, 1]
@@ -208,7 +211,6 @@ export class GameService {
       const nr = from.r + dr;
       const nc = from.c + dc;
       if (nr >= 0 && nr < this.boardSize && nc >= 0 && nc < this.boardSize) {
-        // Here we just check if it's empty, we ignore self-loop closure for heuristic simplicity
         if (grid[nr][nc] === -1) {
           count++;
         }

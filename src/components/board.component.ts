@@ -242,4 +242,97 @@ export class BoardComponent {
   handleSquareClick(r: number, c: number) {
     this.game.moveKnight(r, c);
   }
+
+  async exportAsImage() {
+    const canvas = document.createElement('canvas');
+    const size = 1600; // High resolution
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d')!;
+    const cellSize = size / 8;
+
+    // Draw Board
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const isDark = (r + c) % 2 === 1;
+        ctx.fillStyle = isDark ? '#222222' : '#EAEAEA';
+        ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+
+        // Owner tint
+        const owner = this.game.boardState()[r][c];
+        if (owner !== -1) {
+          ctx.fillStyle = owner === 0 ? 'rgba(212,175,55,0.3)' : 'rgba(192,192,192,0.3)';
+          ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+        }
+
+        // Labels
+        ctx.fillStyle = '#D4AF37';
+        ctx.font = 'bold 30px Raleway, sans-serif';
+        if (c === 0) ctx.fillText((8 - r).toString(), 10, r * cellSize + 35);
+        if (r === 7) ctx.fillText(this.getFileLabel(c), (c + 1) * cellSize - 30, size - 10);
+      }
+    }
+
+    // Draw Paths
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 15;
+
+    this.game.paths().forEach((path, idx) => {
+      if (path.length < 2) return;
+      ctx.strokeStyle = this.colors[idx];
+      ctx.beginPath();
+      path.forEach((pos, i) => {
+        const x = pos.c * cellSize + cellSize / 2;
+        const y = pos.r * cellSize + cellSize / 2;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Start Marker
+      const start = path[0];
+      ctx.fillStyle = this.colors[idx];
+      ctx.beginPath();
+      ctx.arc(start.c * cellSize + cellSize / 2, start.r * cellSize + cellSize / 2, 20, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Draw Knights (Current Positions)
+    this.activeKnights().forEach(knight => {
+      const x = knight.pos.c * cellSize + cellSize / 2;
+      const y = knight.pos.r * cellSize + cellSize / 2;
+
+      ctx.fillStyle = knight.isClosed ? knight.color : '#EAEAEA';
+      ctx.strokeStyle = knight.color;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(x, y, 40, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Simple Knight Shape for export
+      ctx.fillStyle = '#111111';
+      ctx.beginPath();
+      ctx.moveTo(x - 20, y + 30);
+      ctx.lineTo(x + 20, y + 30);
+      ctx.lineTo(x + 15, y - 10);
+      ctx.lineTo(x - 15, y - 10);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Signature/Title
+    ctx.fillStyle = '#D4AF37';
+    ctx.font = 'bold 60px Raleway, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 10;
+    ctx.fillText('TWO KNIGHT\'S TOUR', size / 2, size / 2 + 20);
+
+    const link = document.createElement('a');
+    link.download = `knights-tour-${Date.now()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
 }

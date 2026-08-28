@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BoardComponent } from './components/board.component';
 import { GameService, Position } from './services/game.service';
@@ -85,6 +85,15 @@ import { MarkdownPipe } from './pipes/markdown.pipe';
              onmouseover="this.style.backgroundColor='#E6B800';"
              onmouseout="this.style.backgroundColor='#D4AF37';">
              Auto Step
+           </button>
+
+           <button
+             (click)="exportImage()"
+             [disabled]="game.totalMoves() === 0"
+             class="px-8 py-3 rounded-lg bg-transparent font-bold transition-colors border-2 border-white text-white disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+             onmouseover="this.style.backgroundColor='rgba(255,255,255,0.1)';"
+             onmouseout="this.style.backgroundColor='transparent';">
+             Export PNG
            </button>
         </div>
       </section>
@@ -229,6 +238,8 @@ export class AppComponent {
   game = inject(GameService);
   gemini = inject(GeminiService);
 
+  @ViewChild(BoardComponent) board!: BoardComponent;
+
   getKnightColor(index: number) {
     // Gold, Silver
     return index === 0 ? '#D4AF37' : '#C0C0C0';
@@ -240,6 +251,10 @@ export class AppComponent {
 
   analyze() {
     this.gemini.analyzePattern(this.game.paths());
+  }
+
+  exportImage() {
+    this.board.exportAsImage();
   }
 
   async getChallenge() {
