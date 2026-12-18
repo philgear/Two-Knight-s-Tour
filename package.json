@@ -24,5 +24,18 @@
     "@types/node": "^22.14.0",
     "typescript": "~5.8.2",
     "vite": "^6.4.6"
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "css-what": "^8.1.0",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "semver": "^7.8.6",
+    "@babel/core": {
+      "semver": "^6.3.2"
+    },
+    "@babel/helper-compilation-targets": {
+      "semver": "^6.3.2"
+    }
   }
 }
